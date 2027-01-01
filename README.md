@@ -44,6 +44,15 @@ python3.12 -m venv .venv
 
 # 5. Train and evaluate in-domain MobileNetV3-Small baseline
 .venv/bin/python scripts/train_eval_baseline.py
+
+# 6. Part 2: Heavy-augmentation MobileNetV3-Small
+.venv/bin/python scripts/train_part2_aug_mobilenet.py
+
+# 7. Part 2: Frozen CLIP ViT-B-16, DINOv2 ViT-B/14, and 2D FFT experiments
+.venv/bin/python scripts/train_part2_frozen_features.py
+
+# 8. Export CLIP teacher checkpoint & generate Part 2 comparison table
+.venv/bin/python scripts/summarize_part2.py
 ```
 
 ## 4. Part 1 Baseline Results
@@ -96,3 +105,22 @@ Evaluated strictly on RGB pixels (without EXIF/filename/FFT rules) on the 1,110-
 | `whatsapp+crop` (Unseen) | 305 | 0.698 | 0.709 | 0.757 [0.693,0.806] | 0.150 |
 | `whatsapp+crop+screenshot` | 555 | 0.807 | 0.782 | 0.876 [0.843,0.907] | 0.454 |
 | `whatsapp+crop+screenshot` (Unseen) | 305 | 0.685 | 0.684 | 0.740 [0.684,0.798] | 0.170 |
+
+---
+
+## 5. Part 2: Beating the Baseline on Unseen & Degraded Images
+
+Target: **AUROC > 0.90** on the two unseen generators (`Midjourney` + `Flux`) after WhatsApp/screenshot degradation, using **pixels only**.
+
+| Model | Seen Clean AUC | Seen Deg AUC | Unseen Clean AUC | **Unseen Deg AUC** | Deg Midjourney | Deg Flux | Overall Deg AUC | Overall Deg Acc |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Prev GitHub `MobileNetV3-Large` (Part 1) | 0.414 | 0.414 | 0.654 | 0.741 | 0.588 | 0.894 | 0.507 | 0.500 |
+| In-Domain `MobileNetV3-Small` (Part 1) | 0.935 | 0.923 | 0.817 | 0.748 | 0.847 | 0.650 | 0.873 | 0.814 |
+| **Idea 1:** `MobileNetV3-Small` + Heavy Aug | 0.929 | 0.939 | 0.827 | 0.795 | 0.861 | 0.729 | 0.898 | 0.831 |
+| **Idea 3A:** Frequency-Only (`2D FFT`) | 0.736 | 0.743 | 0.682 | 0.654 | 0.681 | 0.627 | 0.718 | 0.652 |
+| **Idea 2B:** Frozen `DINOv2 ViT-B/14` | 0.912 | 0.892 | 0.684 | 0.642 | 0.777 | 0.507 | 0.820 | 0.746 |
+| **Idea 3B:** Fused `CLIP + DINOv2 + FFT` | 0.988 | 0.962 | 0.927 | 0.863 | 0.937 | 0.789 | 0.934 | 0.859 |
+| **Idea 2A (Best):** Frozen `CLIP ViT-B-16` (`Clean+Aug`, `C=0.005`) | **0.986** | **0.948** | **0.965** | **0.913** | **0.951** | **0.874** | **0.938** | **0.865** |
+
+- **Best Teacher (`Frozen CLIP ViT-B-16 + Regularized Linear Probe`):** Achieves **0.965** AUROC (clean unseen) and **0.913** AUROC `[0.888, 0.934]` (degraded unseen), exceeding the `> 0.90` target.
+
